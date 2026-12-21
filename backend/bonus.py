@@ -3,6 +3,8 @@ changes, and locks their fingerprint on Polygon (only the code goes there, like 
 import hashlib
 import logging
 import os
+import subprocess
+import sys
 import threading
 import time
 
@@ -17,13 +19,15 @@ state = {"busy": False, "step": "", "error": ""}
 _cache = {"at": None, "r": None}
 
 
-def data_mark():
-    """A code for the six data files, so the results are made again only when the data changed."""
+def data_mark(plain=True):
+    """A code for the six data files, so the results are made again only when the data changed.
+    Line endings are ignored, because Git on Windows and on Linux can write them differently."""
     h = hashlib.sha256()
     for p in sorted(ghost.DATA.glob("*")):
         if p.suffix.lower() in (".csv", ".zip"):
+            body = p.read_bytes()
             h.update(p.name.encode())
-            h.update(p.read_bytes())
+            h.update(body.replace(b"\r\n", b"\n") if plain and p.suffix.lower() == ".csv" else body)
     return h.hexdigest()
 
 
@@ -38,14 +42,25 @@ def results():
 
 
 def run():
-    """Makes the results again. Takes a few minutes, so it runs beside everything else."""
+    """Makes the results again. Takes a few minutes, so it runs as its own low-priority program:
+    the app keeps answering at full speed meanwhile."""
     if not _run.acquire(blocking=False):
         return False
     state.update(busy=True, step="Starting", error="")
 
     def go():
         try:
-            r = ghost.run(say=lambda s: state.update(step=s))
+            cmd = [sys.executable, "-u", "-m", "ai.ghost"]
+            if os.name != "nt":
+                cmd = ["nice", "-n", "15"] + cmd
+            job = subprocess.Popen(cmd, cwd=ghost.ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                   encoding="utf-8", errors="replace", env={**os.environ, "OMP_NUM_THREADS": "1", "PYTHONUTF8": "1"})
+            for line in job.stdout:
+                if line.strip():
+                    state["step"] = line.strip()[:200]
+            if job.wait() != 0:
+                raise RuntimeError(state["step"])
+            r = ghost.load()
             r["data_mark"] = data_mark()
             ghost.save(r)
             state.update(busy=False, step="")
@@ -69,8 +84,14 @@ def start():
             log.info("Ghost population: no data in bonus/data")
             return
         r = results()
-        if not r or r.get("data_mark") != data_mark():
+        if not r:
             run()
+        elif r.get("data_mark") not in (data_mark(), data_mark(plain=False)):
+            # Ready results are kept, so a restart never makes the AI computer slow. A scientist can press
+            # "Work it out again" on the Ghost screen after changing the data.
+            log.warning("Ghost population: the data files changed after the results were made. Press Work it out again to update them.")
+        else:
+            log.info("Ghost population: results ready")
     except Exception as e:
         log.warning("Ghost population could not start: %s", e)
 
