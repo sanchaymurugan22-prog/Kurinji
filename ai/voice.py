@@ -38,7 +38,7 @@ def hear(path, lang):
                 w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
             text = writer.gemini.ask([types.Part.from_bytes(data=box.getvalue(), mime_type="audio/wav"),
                                       f"Write down the words spoken here. The language is probably {writer.LANG[lang]}. Use the letters of that language. "
-                                      "Give only the spoken words. If nobody speaks, answer with one dash."])
+                                      "Give only the spoken words. If nobody speaks, answer with one dash."], budget=25)
             return "" if text.strip() in ("-", "–", "—") else text.strip(), "Gemini"
         except (writer.NoWriter, ImportError) as e:
             log.info("Whisper listens instead of Gemini: %s", e)

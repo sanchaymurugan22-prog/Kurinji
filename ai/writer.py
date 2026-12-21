@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+import queue
 import threading
 import time
 
@@ -30,7 +31,7 @@ class Gemini:
     name = "Gemini"
 
     def __init__(self):
-        self.client, self.models, self.rest = None, [], {}
+        self.client, self.models, self.rest, self.good = None, [], {}, None
 
     def open(self):
         if self.client:
@@ -39,7 +40,7 @@ class Gemini:
         if not key:
             raise NoWriter("GEMINI_API_KEY is empty in the .env file")
         from google import genai
-        client = genai.Client(api_key=key, http_options={"timeout": 25000})
+        client = genai.Client(api_key=key, http_options={"timeout": 40000})
         names = [m.name.replace("models/", "") for m in client.models.list()]
         plain_flash = [n for n in names if re.fullmatch(r"gemini-\d+(\.\d+)?-flash(-lite)?", n)]
         newest = sorted(plain_flash, key=lambda n: ("lite" in n, -float(n.split("-")[1])))
@@ -48,51 +49,66 @@ class Gemini:
             raise NoWriter("This Gemini key has no Flash model")
         self.client = client
 
-    def ask(self, parts, system=None, shape=None):
-        """Never waits longer than 35 seconds. After a lost connection, the spare model answers for one minute."""
+    def ask(self, parts, system=None, shape=None, budget=45):
+        """Never waits longer than `budget` seconds. Busy Google models are common, so a slow model gets a helper:
+        after 12 seconds without an answer the next model starts too, and the first good answer wins.
+        The model that answered last time is asked first."""
         if self.rest.get("internet", 0) > time.time():
             raise NoWriter("Gemini could not be reached a moment ago")
-        box = {}
-
-        def go():
-            try:
-                box["text"] = self._ask(parts, system, shape)
-            except Exception as e:
-                box["error"] = e
-        run = threading.Thread(target=go, daemon=True)
-        run.start()
-        run.join(35)
-        if "text" in box:
-            return box["text"]
-        error = box.get("error")
-        if error is None or not isinstance(error, NoWriter):
-            self.rest["internet"] = time.time() + 60
-            raise NoWriter(f"Gemini cannot be reached: {type(error).__name__ if error else 'too slow'}") from error
-        raise error
-
-    def _ask(self, parts, system, shape):
-        """Tries the next Gemini model when one is busy or its free limit is used up."""
         self.open()
+        from google.genai import errors
+        order = sorted((m for m in self.models if self.rest.get(m, 0) <= time.time()), key=lambda m: m != self.good)
+        if not order:
+            raise NoWriter("Gemini is busy: all models are resting for a minute")
+        box, end, last, waiting = queue.Queue(), time.time() + budget, None, 0
+
+        def one(model):
+            try:
+                box.put((model, self._one(model, parts, system, shape), None))
+            except Exception as e:
+                box.put((model, None, e))
+
+        def start():
+            nonlocal waiting
+            threading.Thread(target=one, args=(order.pop(0),), daemon=True).start()
+            waiting += 1
+        start()
+        while waiting or order:
+            left = end - time.time()
+            if left <= 0:
+                break
+            try:
+                model, text, error = box.get(timeout=min(12, left))
+            except queue.Empty:
+                if order:
+                    start()                                      # this model is slow, so another one helps
+                continue
+            waiting -= 1
+            if text:
+                self.good = model
+                return text
+            last = error
+            if isinstance(error, errors.APIError):
+                self.rest[model] = time.time() + (120 if error.code in (429, 500, 503, 504) else 600)
+            if order:
+                start()
+        if last is not None and not isinstance(last, (errors.APIError, NoWriter)) and "Timeout" not in type(last).__name__:
+            self.rest["internet"] = time.time() + 60             # no connection at all: the spare model answers for one minute
+        why = getattr(last, "code", None) or (type(last).__name__ if last else "too slow")
+        raise NoWriter(f"Gemini cannot answer now: {why}")
+
+    def _one(self, model, parts, system, shape):
+        """One Gemini model. Short thinking is faster; older models do not know it, so they get a second try without it."""
         from google.genai import errors, types
         more = {"response_mime_type": "application/json", "response_schema": shape} if shape else {}
-        last = None
-        for model in self.models:
-            if self.rest.get(model, 0) > time.time():
-                continue
-            for think in ({"thinking_config": types.ThinkingConfig(thinking_level="low")}, {}):      # short thinking is faster. Older models do not know it
-                try:
-                    text = self.client.models.generate_content(model=model, contents=parts, config=types.GenerateContentConfig(
-                        system_instruction=system, temperature=.2, **more, **think)).text
-                    if text:
-                        return text
-                    break
-                except errors.APIError as e:
-                    last = e
-                    if e.code == 400 and think:
-                        continue
-                    self.rest[model] = time.time() + (60 if e.code in (429, 500, 503) else 600)
-                    break
-        raise NoWriter(f"Gemini is busy: {getattr(last, 'code', 'try again in a minute')}")
+        for think in ({"thinking_config": types.ThinkingConfig(thinking_level="low")}, {}):
+            try:
+                return self.client.models.generate_content(model=model, contents=parts, config=types.GenerateContentConfig(
+                    system_instruction=system, temperature=.2, **more, **think)).text
+            except errors.APIError as e:
+                if e.code == 400 and think:
+                    continue
+                raise
 
 
 class Adaption:
@@ -172,7 +188,7 @@ def order(choice):
 def write(parts, system, choice="gemini", shape=None):
     """Asks the chosen model, and the other one if it fails. Returns the answer and who wrote it."""
     why = []
-    offline.patience = 150 if choice == "offline" else 45        # as a spare, it must not keep people waiting
+    offline.patience = 150 if choice == "offline" else 30        # as a spare, it must not keep people waiting
     for who in order(choice):
         try:
             text = who.ask(parts, system, shape)
