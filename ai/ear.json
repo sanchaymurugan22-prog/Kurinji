@@ -1,0 +1,48 @@
+{
+ "sounds": 433,
+ "right": "97.7%",
+ "animals_right": "98.7%",
+ "noise_right": "96.5%",
+ "kurinji_without_it": {
+  "noise_called_animal": "47 of 200",
+  "animals_lost_as_noise": "1 of 233"
+ },
+ "kurinji_with_it": {
+  "noise_called_animal": "14 of 200",
+  "animals_lost_as_noise": "1 of 233"
+ },
+ "by_kind": {
+  "airplane": "9/10",
+  "breathing": "10/10",
+  "car_horn": "10/10",
+  "cat": "20/20",
+  "chainsaw": "10/10",
+  "chirping_birds": "20/20",
+  "church_bells": "10/10",
+  "clapping": "10/10",
+  "coughing": "8/10",
+  "cow": "18/19",
+  "crackling_fire": "10/10",
+  "crickets": "19/20",
+  "crow": "20/20",
+  "dog": "20/20",
+  "engine": "10/10",
+  "footsteps": "9/10",
+  "frog": "20/20",
+  "hand_saw": "10/10",
+  "helicopter": "9/10",
+  "hen": "19/19",
+  "insects": "20/20",
+  "pig": "16/17",
+  "pouring_water": "10/10",
+  "rain": "10/10",
+  "rooster": "20/20",
+  "sea_waves": "10/10",
+  "sheep": "18/18",
+  "siren": "10/10",
+  "thunderstorm": "10/10",
+  "train": "10/10",
+  "water_drops": "10/10",
+  "wind": "8/10"
+ }
+}

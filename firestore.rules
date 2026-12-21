@@ -1,0 +1,46 @@
+rules_version = '2';
+// Who may read what on the Kurinji website. Only the Kurinji computer can write findings, pages, files and people.
+// A login without a role (for example, one that somebody makes by themselves) can do nothing.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function role() { return request.auth == null ? 'nobody' : request.auth.token.get('role', 'nobody'); }
+    function inside() { return role() in ['officer', 'scientist', 'admin']; }
+    function expert() { return role() in ['scientist', 'admin']; }
+
+    match /findings/{id} { allow get: if inside(); }
+    match /files/{id} { allow get: if inside(); }
+    match /station/{id} { allow get: if inside(); }
+
+    // The exact places of rare animals.
+    match /exact/{id} { allow get: if expert(); }
+
+    // Ready screens. The first word of the name says for whom: all, officer, staff or admin.
+    match /pages/{name} {
+      allow get: if (name.matches('(all|officer)-.*') && inside())
+                 || (name.matches('staff-.*') && expert())
+                 || (name.matches('admin-.*') && role() == 'admin');
+    }
+
+    // My own page.
+    match /people/{uid} { allow get: if inside() && request.auth.uid == uid; }
+
+    // What people do on the website. The Kurinji computer checks the role again before it does anything.
+    match /requests/{id} {
+      allow get: if inside() && resource.data.by == request.auth.uid;
+      allow create: if inside()
+        && request.resource.data.keys().hasOnly(['by', 'at', 'state', 'method', 'path', 'json', 'form', 'files', 'parts'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.state == 'new'
+        && request.resource.data.path is string && request.resource.data.path.size() < 200
+        && request.resource.data.parts is int && request.resource.data.parts >= 0 && request.resource.data.parts <= 20;
+      match /parts/{n} {
+        allow create: if inside()
+          && request.resource.data.keys().hasOnly(['by', 'data'])
+          && request.resource.data.by == request.auth.uid
+          && n.matches('[0-9]{1,2}')
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 900000;
+      }
+    }
+  }
+}

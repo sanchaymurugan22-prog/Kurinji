@@ -1,0 +1,9 @@
+* text=auto
+*.bat text eol=crlf
+*.jpg binary
+*.png binary
+*.wav binary
+*.npz binary
+*.woff2 binary
+frontend/assets/vendor/* linguist-vendored
+*.sh text eol=lf
