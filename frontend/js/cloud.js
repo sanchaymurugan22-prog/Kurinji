@@ -37,7 +37,7 @@ const side = () => role === 'officer' ? 'officer' : 'staff';
 const READ = {
   '/api/demo': async () => ({ logins: {} }), '/api/me': mine,
   '/api/findings': () => page(`${side()}-findings`), '/api/map': () => page(`${side()}-map`), '/api/groups': () => page(`${side()}-groups`),
-  '/api/alerts': () => page(`${role === 'admin' ? 'admin' : 'all'}-alerts`), '/api/people': () => page('admin-people'), '/api/data': () => page('admin-data'),
+  '/api/alerts': () => page(`${role === 'admin' ? 'admin' : 'all'}-alerts`), '/api/people': () => page('admin-people'), '/api/data': () => page('admin-data'), '/api/ghost': () => page('all-ghost'),
 };
 
 async function login({ uid, password }) {

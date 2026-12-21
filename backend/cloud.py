@@ -152,6 +152,8 @@ class Pages:
                 self.page(out, f"{side}-{name}", v[name](who[role]))
         self.page(out, "all-alerts", v["alerts"](who["officer"]))
         self.page(out, "all-animals", WORDS)
+        if "ghost" in v:
+            self.page(out, "all-ghost", v["ghost"](who["officer"]))
         for name in ("alerts", "people", "data"):
             self.page(out, f"admin-{name}", v[name](who["admin"]))
         for u in users:

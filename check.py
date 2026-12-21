@@ -139,6 +139,16 @@ def polygon():
     return f"connected, test wallet has {w.from_wei(w.eth.get_balance(me.address), 'ether'):.4f} test POL"
 
 
+def ghost_check():
+    from ai import ghost
+    r = ghost.run(rounds=3, write=False, say=lambda x: None)
+    c = r["check"]
+    if c["ours"]["accuracy"] < 0.85 or r["plan"]["used"] > r["plan"]["budget"]:
+        raise RuntimeError(f"accuracy {c['ours']['accuracy']:.1%}, cost {r['plan']['used']}")
+    return (f"CAL test {c['ours']['accuracy']:.1%} right (raw {c['raw']['accuracy']:.1%}), "
+            f"field plan {len(r['plan']['sites'])} sites for {r['plan']['used']} of {r['plan']['budget']} units")
+
+
 if __name__ == "__main__":
     db.start()
     part("1 Wake up the animal AI (about a minute)", wake)
@@ -154,6 +164,7 @@ if __name__ == "__main__":
     if not os.environ.get("KURINJI_ONLINE"):        # the online computer always has internet, so it has no offline model
         part("10 Offline writer (works without internet)", spare)
     part("11 Polygon", polygon)
+    part("12 Ghost population, bonus mission (about a minute)", ghost_check)
     OUT["models"] = {"gemini": getattr(writer.gemini, "models", []), "signals": signals.N}
     (HERE / "data" / "check_result.json").write_text(json.dumps(OUT, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     np.savez_compressed(HERE / "data" / "check_codes.npz", **CODES)

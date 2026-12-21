@@ -143,3 +143,17 @@ dialog{width:min(94vw,480px);padding:24px;border:0;border-radius:30px;color:var(
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .words,.told p{white-space:pre-line;line-height:1.6}.words{font-size:18px}.told{margin-top:16px;padding:16px 18px;border-radius:20px;background:#eef4eb}.told .row{margin-top:8px}.from{display:flex;flex-direction:column;gap:4px;font-size:15px}.says .btn.self{margin-top:14px}
 @media(min-width:960px){.words{font-size:20px}}
+/* the Ghost population (bonus mission) */
+.tabs a{flex:1 1 auto;min-height:46px;padding:4px 10px;border-radius:22px;font-size:17px;line-height:1.2;font-weight:600;color:var(--soft);display:flex;align-items:center;justify-content:center;text-align:center}
+.tabs.ink{flex-wrap:wrap;margin-bottom:18px}
+.gtag{display:inline-flex;max-width:100%;align-items:center;min-height:34px;padding:0 14px;border-radius:17px;font-size:16px;font-weight:600;white-space:nowrap}
+.gbig{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.gbig>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.gbig b{font-size:44px;line-height:1;font-weight:700;color:var(--dawn)}.gbig small{font-size:15px;line-height:1.35;color:#cfe3d4}
+.gregions{margin-top:14px;display:grid;gap:14px}.gregions>div{padding:14px;border-radius:20px;background:var(--ground);display:grid;gap:8px}.gname{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.gname small{flex-basis:100%;font-size:15px}
+.gsite{margin-top:16px;display:grid;gap:14px}.gsite>div{min-width:0;padding:12px 14px;border-radius:18px;background:var(--ground);display:flex;flex-direction:column;gap:8px}
+.gwaves{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.gwaves>div{display:flex;flex-direction:column;align-items:center;gap:3px}.gwaves small{font-size:13px;color:var(--soft)}
+.gbar{position:relative;width:26px;height:64px;border-radius:8px;background:#fff;overflow:hidden}.gbar i{position:absolute;left:0;right:0;bottom:0;background:var(--leaf)}.gbar u{position:absolute;left:10px;right:10px;background:#f5bd4a;opacity:.85}
+.gwaves em{font-style:normal;font-size:15px;color:var(--soft)}.gwaves em.yes{color:#c99a2e}
+.gcard{display:flex;align-items:center;gap:14px;color:var(--ink);font-weight:400}.gcard b{display:block;font-size:19px;font-weight:600}.gcard small{font-size:15px;color:var(--soft)}
+@media (min-width:640px){.gregions>div{grid-template-columns:190px minmax(0,1fr);align-items:center}.gname{flex-direction:column;align-items:flex-start}.gsite{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:959px){.cols>.gfirst{order:-1}}
+@media (max-width:420px){.gbig b{font-size:34px}}

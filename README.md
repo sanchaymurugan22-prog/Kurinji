@@ -28,6 +28,24 @@ The animal AI needs a stronger computer than Firebase gives. So Kurinji has two 
 - The same code also runs on a laptop in the forest without internet, because it needs only Python and one small database file.
 - `firestore.rules` decides who may read what. Officers never get the exact places of rare animals, because those are in other documents that their role cannot open.
 
+## Bonus mission: The Ghost Population
+
+Screen **Ghost population** (menu, and a card on Home). It answers: which animals are really disappearing, and which are only no longer being detected?
+
+- **Data:** the organisers' six files are in `bonus/data`. `ai/ghost.py` cleans them first (spaces, capitals, repeated rows, true/false, numbers outside their range, gaps). The screen lists every fix.
+- **How detectors miss:** learned from the 60 CAL sites, for an animal that is there and one that is not: working minutes, noise, rain, blockage, firmware, time of day and the animal.
+- **How the forest changes:** learned from the CAL sites: tree cover, damage, water, height and region decide if an animal stays, leaves or arrives.
+- **The truth:** for every site and animal, all 16 histories over W0 to W3 are scored. This gives the chance it is there in each wave, and the exact chance of a real loss or gain.
+- **Labels:** real loss, ghost (looks lost, still there), false increase, real gain, not sure, steady.
+- **How sure:** everything is learned again 30 times on resampled CAL sites. Every chance has a 90% range.
+- **Test:** the CAL sites are split in 5. Each part is answered by a model that never saw its answers. Result: 91.8% right about presence (raw detections 74.3%); 81% of flagged losses are real (raw data 39%).
+- **Field plan:** only BLIND sites, at most 30 units, at least 2 per region. The value of a visit is the chance our answer is wrong, times the protection weight of the animal. The best mix is worked out exactly.
+- **BLIND sites stay blind:** no answer of a BLIND site is ever read. Everything runs offline, with numpy and scikit-learn.
+- **Proof:** the fingerprint of the results can be locked on Polygon from the screen.
+- **Chat:** Ask Kurinji knows the results, in English, Tamil and Hindi.
+- **Files for the judges** (in `bonus/results`, and as downloads on the screen): `blind_occupancy.csv`, `trends.csv`, `field_plan.csv`, `regions.csv`.
+- To work it out again: `python -m ai.ghost` (about 3 minutes), or the button on the screen.
+
 ## Folders
 
 | Folder | What is inside |
@@ -37,6 +55,7 @@ The animal AI needs a stronger computer than Firebase gives. So Kurinji has two 
 | `samples` | Ten sample files, shown until an admin removes them |
 | `data` | Made on first start: the database and uploaded files. Never goes to GitHub |
 | `ai` | The animal AI, the library search (RAG), the chat, the voice and the rules for every answer |
+| `bonus` | The Ghost Population: the organisers' data and our results |
 
 | File in `ai` | What it does |
 |---|---|
@@ -47,6 +66,7 @@ The animal AI needs a stronger computer than Firebase gives. So Kurinji has two 
 | `species.py` | Notes about Nilgiri animals, also used to check place and time |
 | `library.py`, `chat.py`, `writer.py` | RAG: find the right pages, gather facts, and let Gemini (or the offline model) write the answer |
 | `voice.py` | Speech to text and text to speech in English, Tamil and Hindi |
+| `ghost.py` | The Ghost Population bonus mission: cleaning, detection and occupancy models, labels, ranges, field plan |
 
 | File for Firebase | What it does |
 |---|---|

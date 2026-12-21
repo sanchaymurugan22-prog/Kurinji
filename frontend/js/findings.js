@@ -24,6 +24,7 @@ export function Home() {
           <div class="counts">${counts.map(([k, n]) => html`<${A} to=${`findings/${k}`}><${Badge} kind=${k}/>${n}<//>`)}</div><//></div>
         <div><${Panel} title=${t('Check these first')} side=${html`<${A} to="review" class="link">${t('See all')}<//>`}>
           ${first.length ? html`<div class="rows">${first.map((f) => html`<${Item} f=${f}/>`)}</div>` : html`<div class="empty">${t('Nothing is waiting for a check.')}</div>`}<//></div></div>
+      <${A} to="ghost" class="panel warm gcard"><span class="round" style="background:#12261b;color:#f7e7b5"><${Icon} name="search" w=${2}/></span><span class="grow"><b>${t('Ghost population')}</b><small>${t('Which animals are really disappearing, and which are only no longer being detected.')}</small></span><${Icon} name="next" w=${2}/><//>
       ${photos.length > 0 && html`<div class="row between only-phone"><h2>${t('Animals seen')}</h2><${A} to="findings" class="link">${t('All findings')}<//></div>
       <div class="photos">${photos.map((f) => html`<${A} to=${`finding/${f.id}`}><${Pic} f=${f} part="photo" alt=""/><span>${name(f)}<small>${placeTime(f, 'time')}</small></span><//>`)}</div>`}
     </main><//>`;

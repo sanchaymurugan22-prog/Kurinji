@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from ai import chat, library, voice, writer
 from ai.species import WORDS
 
-from . import chain, cloud, dataset, db, media, pipeline, proof, security, seed
+from . import bonus, chain, cloud, dataset, db, media, pipeline, proof, security, seed
 from .area import area
 from .config import DATA, DEMO, FILES, FRONTEND, HABITATS, MAP_BOX, MAX_FILE, PLACES
 from .security import me, need
@@ -37,8 +37,9 @@ async def life(app):
     if not pipeline.OFF:
         library.warm()
         chain.start()
+        bonus.start()
     station = None if pipeline.OFF else cloud.start(app, {
-        "show": show, "findings": findings, "map": on_map, "groups": groups, "alerts": alerts, "people": people, "data": data, "me": my_page})
+        "show": show, "findings": findings, "map": on_map, "groups": groups, "alerts": alerts, "people": people, "data": data, "me": my_page, "ghost": ghost_view})
     yield
     if station:
         station.stop()
@@ -369,6 +370,29 @@ def lock_proof(finding_id: int, user=Depends(scientist)):
     with db.connect() as con:
         one(con, finding_id)
     return {"locked": polygon(lambda: chain.lock(finding_id))}
+
+
+# ---------- the Ghost Population (bonus mission)
+@app.get("/api/ghost")
+def ghost_view(user=Depends(me)):
+    return bonus.view(user["role"])
+
+
+@app.post("/api/ghost/run")
+def ghost_run(user=Depends(scientist)):
+    if not bonus.run():
+        raise HTTPException(409, "The results are already being made. Wait a few minutes.")
+    return bonus.view(user["role"])
+
+
+@app.post("/api/ghost/lock")
+def ghost_lock(user=Depends(scientist)):
+    return polygon(bonus.lock)
+
+
+@app.get("/api/ghost/chain")
+def ghost_chain(user=Depends(me)):
+    return {"record": polygon(bonus.check)}
 
 
 LANGS = "^(en|ta|hi)$"

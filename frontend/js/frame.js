@@ -1,7 +1,7 @@
 // The frame around every screen: side menu on computers, bottom bar on phones.
 import { A, Icon, Logo, html, t, useStore } from './core.js';
 
-const MENU = [['home', 'home', 'Home'], ['findings', 'list', 'Findings'], ['review', 'flag', 'Check first'], ['unknowns', 'group', 'Unknown groups'], ['map', 'map', 'Map and trends'], ['ask', 'chat', 'Ask Kurinji']];
+const MENU = [['home', 'home', 'Home'], ['findings', 'list', 'Findings'], ['review', 'flag', 'Check first'], ['unknowns', 'group', 'Unknown groups'], ['map', 'map', 'Map and trends'], ['ghost', 'search', 'Ghost population'], ['ask', 'chat', 'Ask Kurinji']];
 const ADMIN = [['people', 'people', 'People'], ['data', 'db', 'Data and model']];
 const TABS = [['home', 'home', 'Home'], ['findings', 'list', 'Findings'], ['add', 'plus'], ['unknowns', 'group', 'Unknown'], ['ask', 'chat', 'Ask']];
 

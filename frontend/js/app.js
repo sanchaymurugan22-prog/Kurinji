@@ -5,9 +5,10 @@ import { Language, Login, Splash } from './start.js';
 import { Add, Check, Finding, Findings, Home } from './findings.js';
 import { Alerts, Ask, MapPage, Proof, Review, Unknowns } from './explore.js';
 import { Data, People, Profile, Settings } from './account.js';
+import { Ghost } from './ghost.js';
 
 const OPEN = { '': Splash, language: Language, login: Login };
-const INSIDE = { home: Home, add: Add, check: Check, finding: Finding, findings: Findings, unknowns: Unknowns, review: Review, map: MapPage, ask: Ask, alerts: Alerts, proof: Proof, people: People, data: Data, profile: Profile, settings: Settings };
+const INSIDE = { home: Home, add: Add, check: Check, finding: Finding, findings: Findings, unknowns: Unknowns, review: Review, map: MapPage, ask: Ask, alerts: Alerts, proof: Proof, ghost: Ghost, people: People, data: Data, profile: Profile, settings: Settings };
 
 function App() {
   const { me, toast } = useStore(), [path, setPath] = useState(location.hash.slice(2));

@@ -6,14 +6,14 @@ import re
 from backend import db
 from backend.area import area
 
-from . import library, species, writer
+from . import ghost, library, species, writer
 
 log = logging.getLogger("kurinji")
 CREDIT = re.compile(r"iNaturalist|ESC-50|rights reserved")
 KIND = {"known": "Known", "new": "Maybe new, no name yet", "unsure": "Not sure", "noise": "Noise, no animal", "waiting": "Waiting for the AI"}
 RULES = """You are Kurinji, a helper for forest officers, scientists and admins in the Nilgiri hills of India.
 Answer in {lang}, in simple everyday words and short sentences. Use at most 6 short sentences or bullet points, unless the person asks for more.
-Use only the facts in FINDINGS and LIBRARY below. If the answer is not there, say that you do not have it. Never guess numbers.
+Use only the facts in FINDINGS, GHOST POPULATION and LIBRARY below. If the answer is not there, say that you do not have it. Never guess numbers.
 For an unknown finding, never suggest an animal name yourself. Say that a scientist has to check it.
 Never give an exact place of a rare or unknown animal. The name of the area is fine.
 In "sources", give the numbers of the LIBRARY entries you used, or an empty list. Do not write these numbers inside the answer.
@@ -87,7 +87,8 @@ def ask(question, lang, log_before=(), finding_id=None):
     pages = library.search(question)
     shelf = "\n".join(f"[{n}] {p['title']}, {p['where']}: {p['text']}" for n, p in enumerate(pages, 1))
     before = "\n".join(f"{'Person' if m.get('me') else 'Kurinji'}: {str(m.get('text', ''))[:500]}" for m in list(log_before)[-6:])
-    parts = [f"FINDINGS\n{known}", f"LIBRARY\n{shelf or 'empty'}"] + ([f"EARLIER IN THIS CHAT\n{before}"] if before else []) + [f"QUESTION\n{question}"]
+    bonus = ghost.facts(question)
+    parts = [f"FINDINGS\n{known}"] + ([f"GHOST POPULATION (BONUS MISSION)\n{bonus}"] if bonus else []) + [f"LIBRARY\n{shelf or 'empty'}"] + ([f"EARLIER IN THIS CHAT\n{before}"] if before else []) + [f"QUESTION\n{question}"]
     reply, who = writer.write(parts, RULES.format(lang=writer.LANG[lang]), choice, writer.Reply)
     used = [pages[n - 1] for n in dict.fromkeys(reply.sources) if 0 < n <= len(pages)]
     return {"type": "answer", "text": reply.answer, "by": who, "sources": [{"title": p["title"], "where": p["where"]} for p in used],
