@@ -50,17 +50,14 @@ class Gemini:
         self.client = client
 
     def ask(self, parts, system=None, shape=None, budget=45):
-        """Never waits longer than `budget` seconds. Busy Google models are common, so a slow model gets a helper:
-        after 12 seconds without an answer the next model starts too, and the first good answer wins.
-        The model that answered last time is asked first."""
+        """Never waits longer than `budget` seconds. Google's models are often busy for a few seconds, so:
+        the model that answered last time goes first (else the light, fast one); a model with no answer
+        after 12 seconds gets a helper; a busy model rests 15 seconds and is then tried again."""
         if self.rest.get("internet", 0) > time.time():
             raise NoWriter("Gemini could not be reached a moment ago")
         self.open()
         from google.genai import errors
-        order = sorted((m for m in self.models if self.rest.get(m, 0) <= time.time()), key=lambda m: m != self.good)
-        if not order:
-            raise NoWriter("Gemini is busy: all models are resting for a minute")
-        box, end, last, waiting = queue.Queue(), time.time() + budget, None, 0
+        box, began, end, last, running = queue.Queue(), time.time(), time.time() + budget, None, set()
 
         def one(model):
             try:
@@ -69,29 +66,32 @@ class Gemini:
                 box.put((model, None, e))
 
         def start():
-            nonlocal waiting
-            threading.Thread(target=one, args=(order.pop(0),), daemon=True).start()
-            waiting += 1
-        start()
-        while waiting or order:
-            left = end - time.time()
-            if left <= 0:
-                break
-            try:
-                model, text, error = box.get(timeout=min(12, left))
-            except queue.Empty:
-                if order:
-                    start()                                      # this model is slow, so another one helps
+            free = [m for m in self.models if m not in running and self.rest.get(m, 0) <= time.time()]
+            if not free:
+                return False
+            model = min(free, key=lambda m: (m != self.good, "lite" not in m, self.models.index(m)))
+            running.add(model)
+            threading.Thread(target=one, args=(model,), daemon=True).start()
+            return True
+
+        while time.time() < end:
+            if not running and not start():
+                wake = min([self.rest.get(m, 0) for m in self.models] + [end])
+                time.sleep(max(.5, min(wake, end) - time.time()))  # every model is busy: wait for the first one to rest
                 continue
-            waiting -= 1
+            try:
+                model, text, error = box.get(timeout=max(.1, min(12, end - time.time())))
+            except queue.Empty:
+                start()                                          # this model is slow, so another one helps
+                continue
+            running.discard(model)
             if text:
-                self.good = model
+                self.good = model if time.time() - began < 12 else self.good   # remember only a fast model
                 return text
             last = error
             if isinstance(error, errors.APIError):
-                self.rest[model] = time.time() + (120 if error.code in (429, 500, 503, 504) else 600)
-            if order:
-                start()
+                self.rest[model] = time.time() + {503: 15, 500: 15, 504: 60, 429: 600}.get(error.code, 600)
+            start()
         if last is not None and not isinstance(last, (errors.APIError, NoWriter)) and "Timeout" not in type(last).__name__:
             self.rest["internet"] = time.time() + 60             # no connection at all: the spare model answers for one minute
         why = getattr(last, "code", None) or (type(last).__name__ if last else "too slow")
