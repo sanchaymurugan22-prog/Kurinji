@@ -96,7 +96,7 @@ export async function ask(url, { method = 'GET', body } = {}) {
       const [, , what, id, more] = path.split('/');
       if (what === 'findings' && !more) return await finding(id);
       if (what === 'proof' && !more) return (await finding(id)).proof;
-      if (what === 'explain') { const told = (await finding(id)).told?.[new URLSearchParams(query).get('lang') || 'en']; if (told) return told; }
+      if (what === 'explain') { const told = (await finding(id)).told?.[new URLSearchParams(query).get('lang') || 'en']; if (told) return { ...told, text: told.text.replace(/\n*[•*-]?\s*(sources|ஆதாரங்கள்|स्रोत)\s*:\s*\[[^\]]*\]\s*$/i, '').trim() }; }
     }
     return await request(method, url, body);
   } catch (e) { return slow(e); }

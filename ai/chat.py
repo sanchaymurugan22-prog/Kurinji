@@ -101,14 +101,22 @@ def explain(finding_id, lang):
         f = db.unpack(con.execute("SELECT * FROM findings WHERE id=?", (finding_id,)).fetchone())
         choice = db.setting(con, "writer", "gemini")
     told = f["told"] or {}
-    if lang in told:
+    if lang in told and told[lang]["text"] == no_sources(told[lang]["text"]):
         return told[lang]
-    parts = explain_parts(f)
-    text, who = writer.write(parts, RULES.format(lang=writer.LANG[lang]), choice)
-    told[lang] = {"text": text, "by": who}
+    if lang in told:                                             # an older answer with a "Sources: []" line is cleaned once
+        told[lang]["text"] = no_sources(told[lang]["text"])
+    else:
+        parts = explain_parts(f)
+        text, who = writer.write(parts, RULES.format(lang=writer.LANG[lang]), choice)
+        told[lang] = {"text": no_sources(text), "by": who}
     with db.connect() as con:
         db.update(con, "findings", finding_id, told=json.loads(json.dumps(told)))
     return told[lang]
+
+
+def no_sources(text):
+    """The rules ask for a list of sources. Without the answer form, some models write that list into the text."""
+    return re.sub(r"\n*[•*-]?\s*(sources|ஆதாரங்கள்|स्रोत)\s*:\s*\[[^\]]*\]\s*$", "", text.strip(), flags=re.I).strip()
 
 
 def explain_parts(f):
