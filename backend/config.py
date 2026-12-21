@@ -15,6 +15,19 @@ load_dotenv(PROJECT / ".env")
 
 # Demo mode fills in the login screen for the judges. Set KURINJI_DEMO=0 in .env to turn it off.
 DEMO = os.environ.get("KURINJI_DEMO", "1") != "0"
+DEMO_FILE = FRONTEND / "demo.json"                  # public demo logins, also shown on the website's login screen
+
+
+def demo_logins():
+    """The public demo logins, or none when demo mode is off."""
+    import json
+    if not DEMO or not DEMO_FILE.exists():
+        return []
+    return json.loads(DEMO_FILE.read_text(encoding="utf-8")).get("logins", [])
+
+
+def demo_uids():
+    return {d["uid"] for d in demo_logins()}
 MAX_FILE = 60 * 1024 * 1024        # one photo or sound
 MAX_IMPORT = 2000                  # files in one dataset
 

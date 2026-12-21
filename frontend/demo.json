@@ -1,0 +1,8 @@
+{
+ "about": "Demo logins for the judges. Everyone can see this file. These logins can open every screen and use every feature, but they cannot change people or delete data. Turn them off with KURINJI_DEMO=0.",
+ "logins": [
+  {"role": "officer", "uid": "officer", "password": "kurinji123", "name": "Demo Officer", "area": "Mudumalai"},
+  {"role": "scientist", "uid": "scientist", "password": "kurinji123", "name": "Demo Scientist", "area": "All areas"},
+  {"role": "admin", "uid": "admin", "password": "kurinji123", "name": "Demo Admin", "area": "All areas"}
+ ]
+}

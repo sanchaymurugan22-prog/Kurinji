@@ -35,7 +35,7 @@ async function mine() {
 }
 const side = () => role === 'officer' ? 'officer' : 'staff';
 const READ = {
-  '/api/demo': async () => ({ logins: {} }), '/api/me': mine,
+  '/api/demo': async () => ({ logins: {}, demo: await fetch('/demo.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((d) => d.logins || [], () => []) }), '/api/me': mine,
   '/api/findings': () => page(`${side()}-findings`), '/api/map': () => page(`${side()}-map`), '/api/groups': () => page(`${side()}-groups`),
   '/api/alerts': () => page(`${role === 'admin' ? 'admin' : 'all'}-alerts`), '/api/people': () => page('admin-people'), '/api/data': () => page('admin-data'), '/api/ghost': () => page('all-ghost'),
 };

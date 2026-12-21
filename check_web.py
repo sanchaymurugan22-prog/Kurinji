@@ -69,6 +69,14 @@ def main():
         test(f"{uid} cannot change a finding directly", made == 403, made)
         made = web.post(f"{docs}/requests", headers=who, json={"fields": {"by": {"stringValue": other}, "state": {"stringValue": "new"}}}).status_code
         test(f"{uid} cannot ask in the name of {other}", made == 403, made)
+    from backend.config import demo_logins
+    for d in demo_logins():                               # the public demo logins for the judges
+        who = login(d["uid"], d["password"])
+        test(f"demo {d['role']} ({d['uid']}) can log in", True)
+        test(f"demo {d['role']} sees the findings and the Ghost population",
+             see(who, "pages/officer-findings" if d["role"] == "officer" else "pages/staff-findings") == 200 and see(who, "pages/all-ghost") == 200)
+        test(f"demo {d['role']} and the People page: {'allowed' if d['role'] == 'admin' else 'hidden'}",
+             (see(who, "pages/admin-people") == 200) == (d["role"] == "admin"))
     print(f"\n  {count[0]} of {sum(count)} tests are right.")
     if not count[1]:
         print(f"  The website is ready: {SITE}\n  Photos and sounds arrive there during the next minutes.")

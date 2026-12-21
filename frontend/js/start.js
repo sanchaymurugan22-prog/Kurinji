@@ -16,12 +16,17 @@ export function Language() {
     <${Btn} kind="peach" to=${me ? 'settings' : 'login'}>${t('Continue in English')}<//><//>`;
 }
 
-const ROLES = [['officer01', 'Forest officer', 'Add sounds and photos from the forest.'], ['scientist01', 'Scientist', 'Check the findings that may be new.'], ['admin01', 'Admin', 'Manage people, data and the model.']];
+const ROLES = [['officer', 'officer01', 'Forest officer', 'Add sounds and photos from the forest.'], ['scientist', 'scientist01', 'Scientist', 'Check the findings that may be new.'], ['admin', 'admin01', 'Admin', 'Manage people, data and the model.']];
 export function Login() {
   const [role, setRole] = useState(0), [uid, setUid] = useState('officer01'), [pw, setPw] = useState(''), [show, setShow] = useState(false);
-  const [words, setWords] = useState({}), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  useEffect(() => { api('/api/demo').then((d) => { setWords(d.logins); setPw(d.logins.officer01 || ''); }, (e) => setError(e.message)); }, []);
-  const pick = (i) => { setRole(i); setUid(ROLES[i][0]); setPw(words[ROLES[i][0]] || ''); setError(''); };
+  const [words, setWords] = useState({}), [demo, setDemo] = useState([]), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  // In demo mode the login is filled in for each role, so judges can just press Log in.
+  const fill = (i, w = words, d = demo) => {
+    const one = d.find((x) => x.role === ROLES[i][0]);
+    setUid(one ? one.uid : ROLES[i][1]); setPw(one ? one.password : w[ROLES[i][1]] || '');
+  };
+  useEffect(() => { api('/api/demo').then((d) => { setWords(d.logins || {}); setDemo(d.demo || []); fill(0, d.logins || {}, d.demo || []); }, (e) => setError(e.message)); }, []);
+  const pick = (i) => { setRole(i); fill(i); setError(''); };
   const enter = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
     try {
@@ -33,8 +38,9 @@ export function Login() {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   return html`<${Full} bg=${['login', 'login']} class="login"><div class="title"><${Logo} size=${56}/><h1>${t('Welcome back')}</h1><p>${t('For forest officers, scientists and admins only.')}</p></div>
-    <div class="card"><div class="tabs" role="group" aria-label=${t('Who is logging in')}>${ROLES.map((r, i) => html`<button type="button" class=${i === role ? 'on' : ''} aria-pressed=${i === role} onClick=${() => pick(i)}>${t(r[1])}</button>`)}</div>
-      <form onSubmit=${enter}><p class="soft">${t(ROLES[role][2])}</p>
+    <div class="card"><div class="tabs" role="group" aria-label=${t('Who is logging in')}>${ROLES.map((r, i) => html`<button type="button" class=${i === role ? 'on' : ''} aria-pressed=${i === role} onClick=${() => pick(i)}>${t(r[2])}</button>`)}</div>
+      <form onSubmit=${enter}><p class="soft">${t(ROLES[role][3])}</p>
+        ${demo.length > 0 && html`<${Note} icon="check">${t('Demo login filled in. Just press Log in.')}<//>`}
         <div><label for="uid">${t('User ID')}</label><input id="uid" autocomplete="username" autocapitalize="none" required value=${uid} onInput=${(e) => setUid(e.target.value)}/></div>
         <div><label for="pw">${t('Password')}</label><div class="pw"><input id="pw" type=${show ? 'text' : 'password'} autocomplete="current-password" required value=${pw} onInput=${(e) => setPw(e.target.value)}/><button type="button" onClick=${() => setShow(!show)}>${t(show ? 'Hide' : 'Show')}</button></div></div>
         ${error && html`<${Note} bad>${error}<//>`}

@@ -5,8 +5,8 @@ import shutil
 from datetime import datetime, timedelta
 
 from . import db, media, proof
-from .config import DATA, FILES, PLACES, SOLUTION
-from .security import hash_password, new_password
+from .config import DATA, FILES, PLACES, SOLUTION, demo_logins
+from .security import check_password, hash_password, new_password
 
 LOGIN_FILE = DATA / "demo_login.json"
 SAMPLES = SOLUTION / "samples"
@@ -128,9 +128,27 @@ def clear_samples(con):
     con.execute("DELETE FROM alerts WHERE sample=1")
 
 
+def demo_people(con):
+    """The public demo logins for the judges: made, or set back to the demo password, at every start.
+    With demo mode off they are switched off, so nobody can use them any more."""
+    from .config import DEMO_FILE
+    logins = demo_logins()
+    for d in logins:
+        row = con.execute("SELECT * FROM users WHERE uid=?", (d["uid"],)).fetchone()
+        if not row:
+            db.insert(con, "users", uid=d["uid"], name=d["name"], role=d["role"], area=d["area"], pw=hash_password(d["password"]))
+        elif not check_password(d["password"], row["pw"]) or row["role"] != d["role"] or not row["active"]:
+            db.update(con, "users", row["id"], role=d["role"], active=1, pw=hash_password(d["password"]))
+    if not logins and DEMO_FILE.exists():
+        for d in json.loads(DEMO_FILE.read_text(encoding="utf-8")).get("logins", []):
+            con.execute("UPDATE users SET active=0 WHERE uid=?", (d["uid"],))
+            con.execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE uid=?)", (d["uid"],))
+
+
 def start():
     with db.connect() as con:
         people(con)
+        demo_people(con)
         if db.setting(con, "samples") is None:
             samples(con)
             db.set_setting(con, "samples", True)

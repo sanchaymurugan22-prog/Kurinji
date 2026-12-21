@@ -18,7 +18,7 @@ from ai.species import WORDS
 
 from . import bonus, chain, cloud, dataset, db, media, pipeline, proof, security, seed
 from .area import area
-from .config import DATA, DEMO, FILES, FRONTEND, HABITATS, MAP_BOX, MAX_FILE, PLACES
+from .config import DATA, DEMO, FILES, FRONTEND, HABITATS, MAP_BOX, MAX_FILE, PLACES, demo_logins, demo_uids
 from .security import me, need
 
 # Some Windows computers have the wrong type saved for these files, and then the page stays blank.
@@ -79,7 +79,13 @@ def demo():
     words = {}
     if DEMO and seed.LOGIN_FILE.exists():
         words = json.loads(seed.LOGIN_FILE.read_text(encoding="utf-8"))
-    return {"logins": words}
+    return {"logins": words, "demo": demo_logins()}
+
+
+def no_demo(user):
+    """The public demo logins can look at everything and use every feature, but not change people or delete data."""
+    if user["uid"] in demo_uids():
+        raise HTTPException(403, "This is a demo login. It can see everything, but it cannot change people or delete data.")
 
 
 @app.post("/api/login")
@@ -236,6 +242,7 @@ def add_finding(photo: UploadFile | None = File(None), sound: UploadFile | None 
 
 @app.delete("/api/findings/{finding_id}")
 def delete_finding(finding_id: int, user=Depends(admin)):
+    no_demo(user)
     with db.connect() as con:
         row = one(con, finding_id)
         con.execute("DELETE FROM findings WHERE id=?", (finding_id,))
@@ -491,6 +498,7 @@ def people(user=Depends(admin)):
 
 @app.post("/api/people")
 def add_person(body: NewPerson, user=Depends(admin)):
+    no_demo(user)
     word = security.new_password()
     with db.connect() as con:
         if con.execute("SELECT 1 FROM users WHERE uid=?", (body.uid,)).fetchone():
@@ -503,6 +511,7 @@ def add_person(body: NewPerson, user=Depends(admin)):
 
 @app.patch("/api/people/{person_id}")
 def edit_person(person_id: int, body: EditPerson, user=Depends(admin)):
+    no_demo(user)
     if person_id == user["id"] and (body.active is False or (body.role and body.role != "admin")):
         raise HTTPException(409, "You cannot remove your own admin access.")
     change = body.model_dump(exclude_none=True, exclude={"new_password"})
@@ -537,6 +546,7 @@ def data(user=Depends(admin)):
 
 @app.post("/api/data")
 def add_dataset(files: list[UploadFile] = File(...), user=Depends(admin)):
+    no_demo(user)
     uploads = []
     for f in files:
         body = f.file.read(600 * 1024 * 1024 + 1)
@@ -553,6 +563,7 @@ class Choice(BaseModel):
 
 @app.patch("/api/data")
 def choose(body: Choice, user=Depends(admin)):
+    no_demo(user)
     with db.connect() as con:
         for key, value in body.model_dump(exclude_none=True).items():
             db.set_setting(con, key, value)
@@ -561,6 +572,7 @@ def choose(body: Choice, user=Depends(admin)):
 
 @app.delete("/api/samples")
 def remove_samples(user=Depends(admin)):
+    no_demo(user)
     with db.connect() as con:
         seed.clear_samples(con)
     return {"ok": True}

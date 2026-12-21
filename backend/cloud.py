@@ -89,6 +89,10 @@ class Firebase:
             if (u.email or "").endswith("@" + MAIL) and u.uid not in uids:
                 self.auth.delete_user(u.uid)
 
+    def logins(self):
+        """The user IDs that have a login on Firebase now."""
+        return {u.uid for u in self.auth.list_users().iterate_all()}
+
     def requests(self, state):
         from google.cloud.firestore_v1.base_query import FieldFilter
         return [d.id for d in self.db.collection("requests").where(filter=FieldFilter("state", "==", state)).limit(200).stream(timeout=30)]
@@ -213,7 +217,7 @@ class Station:
     def __init__(self, fire, app, views):
         self.fire, self.app, self.pages = fire, app, Pages(views)
         self.one, self.busy, self.ended = threading.Lock(), set(), threading.Event()
-        self.hands, self.done = ThreadPoolExecutor(4, "kurinji-web"), []
+        self.hands, self.done, self.checked = ThreadPoolExecutor(4, "kurinji-web"), [], False
         with db.connect() as con:
             con.execute("CREATE TABLE IF NOT EXISTS cloud(path TEXT PRIMARY KEY, sha TEXT NOT NULL)")
 
@@ -243,6 +247,13 @@ class Station:
             logins = {f"login/{u['uid']}": hashlib.sha1(json.dumps([u[k] for k in ("uid", "name", "role", "pw", "active")]).encode()).hexdigest() for u in users}
             old = self.known("login/*")
             new = [u for u in users if old.get(f"login/{u['uid']}") != logins[f"login/{u['uid']}"]]
+            if not self.checked:                           # once per start: a login that went missing on Firebase is made again
+                try:
+                    there = self.fire.logins()
+                    new += [u for u in users if u["uid"] not in there and u not in new]
+                    self.checked = True
+                except Exception as e:
+                    log.warning("Could not list the Firebase logins: %s", e)
             if new and self.fire.people(new):
                 self.remember({f"login/{u['uid']}": logins[f"login/{u['uid']}"] for u in new})
             change = {p: docs[p] for p in docs if had.get(p) != marks[p]} | {p: None for p in had if p not in docs}
