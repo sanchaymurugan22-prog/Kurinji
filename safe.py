@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-NAMES = re.compile(r"(^|/)(\.env|Keys/|data/|demo_login\.json)|firebase-adminsdk|\.db$", re.I)
+NAMES = re.compile(r"(^|/)(\.env|Keys/|demo_login\.json)|^data/|firebase-adminsdk|\.db$", re.I)       # data/ is our private database; bonus/data is the open hackathon data
 SIGNS = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/]|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{30,}|\"private_key\"\s*:\s*\"-----")
 
 
