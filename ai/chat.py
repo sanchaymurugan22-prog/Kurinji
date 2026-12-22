@@ -4,6 +4,7 @@ import logging
 import re
 
 from backend import db
+from backend.config import WRITER
 from backend.area import area
 
 from . import ghost, library, species, writer
@@ -82,7 +83,7 @@ def facts(question, finding_id=None):
 def ask(question, lang, log_before=(), finding_id=None):
     """Answers one question. Raises NoWriter if no language model can be used."""
     with db.connect() as con:
-        choice = db.setting(con, "writer", "gemini")
+        choice = db.setting(con, "writer", WRITER)
     known, top = facts(question, finding_id)
     pages = library.search(question)
     shelf = "\n".join(f"[{n}] {p['title']}, {p['where']}: {p['text']}" for n, p in enumerate(pages, 1))
@@ -99,7 +100,7 @@ def explain(finding_id, lang):
     """The reasons for one finding, as a few easy sentences. Saved, so it is written only once."""
     with db.connect() as con:
         f = db.unpack(con.execute("SELECT * FROM findings WHERE id=?", (finding_id,)).fetchone())
-        choice = db.setting(con, "writer", "gemini")
+        choice = db.setting(con, "writer", WRITER)
     told = f["told"] or {}
     if lang in told and told[lang]["text"] == no_sources(told[lang]["text"]):
         return told[lang]

@@ -9,7 +9,7 @@ from io import BytesIO
 import numpy as np
 
 from backend import db, media
-from backend.config import DATA
+from backend.config import DATA, WRITER
 
 from . import writer
 
@@ -26,7 +26,7 @@ def hear(path, lang):
     if float(np.sqrt(np.mean(x ** 2))) < .0005:
         return "", "Nobody"
     with db.connect() as con:
-        choice = db.setting(con, "writer", "gemini")
+        choice = db.setting(con, "writer", WRITER)
     if choice != "offline":
         try:
             from google.genai import types

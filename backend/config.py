@@ -13,6 +13,9 @@ DB_FILE = DATA / "kurinji.db"
 
 load_dotenv(PROJECT / ".env")
 
+# Which language model writes first: adaption, gemini or offline. An admin can change it on the Data and model screen.
+WRITER = os.environ.get("KURINJI_WRITER", "gemini").strip().lower()
+
 # Demo mode fills in the login screen for the judges. Set KURINJI_DEMO=0 in .env to turn it off.
 DEMO = os.environ.get("KURINJI_DEMO", "1") != "0"
 DEMO_FILE = FRONTEND / "demo.json"                  # public demo logins, also shown on the website's login screen

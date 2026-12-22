@@ -14,7 +14,8 @@ OFFLINE = "qwen3.5:4b"
 OURS = "kurinji-writer"                                          # the model that we trained on Adaption, if it is installed in Ollama
 # Models that run at Adaption. SEA-LION knows the languages of Asia, so it comes first.
 HOSTED = ["nemotron-SEA-LION-v4.8-120b-a12b", "gemma-4-31b-it", "gemma-4-26b-a4b-it"]
-AS_JSON = 'Answer only with JSON in this form: {"answer": "your answer", "sources": [numbers]}'
+AS_JSON = 'Answer only with JSON in this form: {"answer": "your full answer, in 2 to 5 short sentences, written in LANGUAGE", "sources": [numbers]}'
+SCRIPT = {"Tamil": r"[\u0B80-\u0BFF]", "Hindi": r"[\u0900-\u097F]"}   # an answer in these languages must use their letters
 LANG = {"en": "English", "ta": "Tamil", "hi": "Hindi"}
 
 
@@ -128,7 +129,7 @@ class Adaption:
         except ImportError as e:
             raise NoWriter("The adaption package is not installed") from e
         self.client = self.client or adaption.Adaption(api_key=key, timeout=30, max_retries=0)
-        talk = [{"role": "system", "content": system or ""}, {"role": "user", "content": "\n\n".join(parts + ([AS_JSON] if shape else []))}]
+        talk = [{"role": "system", "content": system or ""}, {"role": "user", "content": "\n\n".join(parts + ([as_json(system)] if shape else []))}]
         last = None
         start = time.time()
         for model in HOSTED:
@@ -164,7 +165,7 @@ class Offline:
             client = ollama.Client(timeout=self.patience)
             ours = any((m.model or "").startswith(OURS) for m in client.list().models)
             self.name = "Our own model" if ours else "Offline model"
-            talk = [{"role": "user", "content": one_text(parts + ([AS_JSON] if shape else []), system)[-12000:]}] if ours else \
+            talk = [{"role": "user", "content": one_text(parts + ([as_json(system)] if shape else []), system)[-12000:]}] if ours else \
                    [{"role": "system", "content": system or ""}, {"role": "user", "content": "\n\n".join(parts)[-9000:]}]
             reply = client.chat(model=OURS if ours else OFFLINE, think=None if ours else False, messages=talk, format=shape.model_json_schema() if shape else None,
                                 options={"temperature": .2, "num_ctx": 6144, "num_predict": 500}, keep_alive="30m")
@@ -174,6 +175,22 @@ class Offline:
 
 
 gemini, offline, adaption = Gemini(), Offline(), Adaption()
+
+
+def language(system):
+    """The language that the rules ask for."""
+    found = re.search(r"Answer in (\w+)", system or "")
+    return found[1] if found and found[1] in LANG.values() else "English"
+
+
+def as_json(system):
+    return AS_JSON.replace("LANGUAGE", language(system))
+
+
+def weak(answer, system):
+    """A reply that is too short to help, or in the wrong language. Then the next model may do better."""
+    rule = SCRIPT.get(language(system))
+    return len(answer.strip()) < 25 or bool(rule and not re.search(rule, answer))
 
 
 def one_text(parts, system):
@@ -189,20 +206,27 @@ def write(parts, system, choice="gemini", shape=None):
     """Asks the chosen model, and the other one if it fails. Returns the answer and who wrote it."""
     why = []
     offline.patience = 150 if choice == "offline" else 30        # as a spare, it must not keep people waiting
+    spare = None                                                 # a weak answer is kept, in case no model does better
     for who in order(choice):
         try:
             text = who.ask(parts, system, shape)
             if not shape:
-                return plain(text), who.name
-            found = re.search(r"\{.*\}", text, re.S)
-            reply = shape.model_validate(json.loads(found[0] if found else text))
-            if reply.answer.strip():
-                reply.answer = plain(reply.answer)
-                return reply, who.name
+                answer, reply = plain(text), None
+            else:
+                found = re.search(r"\{.*\}", text, re.S)
+                reply = shape.model_validate(json.loads(found[0] if found else text))
+                answer = reply.answer = plain(reply.answer)
+            result = (reply if shape else answer), who.name
+            if not weak(answer, system):
+                return result
+            why.append(f"{who.name} gave a short answer or used the wrong language")
+            spare = spare or (result if answer.strip() else None)
         except NoWriter as e:
             why.append(str(e))
         except ValueError:
             why.append(f"{who.name} gave a broken answer")
+    if spare:
+        return spare
     log.warning("No language model answered: %s", "; ".join(why))
     raise NoWriter("; ".join(why))
 

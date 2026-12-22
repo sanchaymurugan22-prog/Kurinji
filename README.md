@@ -5,7 +5,17 @@ Built for Ooty Hacks 2026, Mission 02: Beyond the Canopy.
 
 ## Start
 
-**Online:** https://kurinji-india.web.app. Everything runs on the internet, day and night. Ask the admin for a login.
+**Online:** https://kurinji-india.web.app. Everything runs on the internet, day and night.
+
+**Demo logins for the judges.** On the login screen, pick a role. The ID and password are filled in, so just press Log in.
+
+| Role | User ID | Password | What it shows |
+|---|---|---|---|
+| Forest officer | `officer` | `kurinji123` | Add findings with photos and sounds, see results and the Ghost population, chat, voice |
+| Scientist | `scientist` | `kurinji123` | Everything above, plus review unknown findings, lock proofs on Polygon, run the Ghost population again |
+| Admin | `admin` | `kurinji123` | Everything above, plus people, data and model test, alerts |
+
+Demo logins can open every screen and use every feature, but they cannot change people or delete data.
 
 **On a laptop, also without internet:** double-click `start.bat`. It opens http://localhost:8000
 On the login screen, pick Forest officer, Scientist or Admin, then press Log in.
@@ -97,8 +107,8 @@ Credits: ESC-50 by Karol J. Piczak (CC BY-NC). iNaturalist photos and sounds kee
 
 ## Good to know
 
-- The three demo passwords are made on first start and kept in `data/demo_login.json`. They are not in the code.
-- The login screen fills them in. Before you put Kurinji on the internet, write `KURINJI_DEMO=0` in the `.env` file.
+- The demo logins are in `frontend/demo.json`, and the login screen fills them in. To turn them off after judging, write `KURINJI_DEMO=0` in the `.env` file and restart.
+- The real logins (officer01, scientist01, admin01) get private passwords on first start, kept in `data/demo_login.json`. That file never goes to GitHub.
 - The models take about a minute to wake up after each start. Adding findings works during that time.
 - The AI looks at photos and sounds on this computer. With Firebase on, light copies without hidden details (like the GPS spot in a photo) go to the website, where only people with a login can open them.
 - The online computer has its own right to write to Firebase, so there is no Firebase key file that could be lost.

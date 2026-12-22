@@ -18,7 +18,7 @@ from ai.species import WORDS
 
 from . import bonus, chain, cloud, dataset, db, media, pipeline, proof, security, seed
 from .area import area
-from .config import DATA, DEMO, FILES, FRONTEND, HABITATS, MAP_BOX, MAX_FILE, PLACES, demo_logins, demo_uids
+from .config import WRITER, DATA, DEMO, FILES, FRONTEND, HABITATS, MAP_BOX, MAX_FILE, PLACES, demo_logins, demo_uids
 from .security import me, need
 
 # Some Windows computers have the wrong type saved for these files, and then the page stays blank.
@@ -540,7 +540,7 @@ def data(user=Depends(admin)):
         n = con.execute("SELECT COUNT(sound) sounds, COUNT(photo) photos, COUNT(lat) places, COUNT(label) labels, "
                         "SUM(sample) samples FROM findings").fetchone()
         cleaned = {r["what"]: r["n"] for r in con.execute("SELECT what, COUNT(*) n FROM cleaned GROUP BY what")}
-        return {**dict(n), "cleaned": cleaned, "writer": db.setting(con, "writer", "gemini"),
+        return {**dict(n), "cleaned": cleaned, "writer": db.setting(con, "writer", WRITER),
                 "test": db.setting(con, "test"), "ai": pipeline.state(), "hide_places": db.setting(con, "hide_places", True)}
 
 
